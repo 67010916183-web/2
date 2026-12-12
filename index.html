@@ -1,0 +1,273 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<title>POS คาเฟ่ ชัยภูมิ</title>
+<meta name="claude:search" content="ระบบ POS ตัวอย่างสำหรับร้านคาเฟ่ มีหน้าขายแสดงเมนูพร้อมราคา ตะกร้า และปุ่มชำระเงิน กับโหมดแอดมินที่แสดงยอดขายเป็นกราฟเส้น กราฟโดนัท และกราฟแท่ง หน้าเว็บสีขาวพร้อมแถบด้านบนสีดำ เป็น Mock up คล้ายแอปแคชเชียร์ร้านกาแฟ">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Prompt:wght@400;500;600&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/sql.js@1.10.3/dist/sql-asm.js"></script>
+<style>
+:root{--ink:#111;--mut:#6b6b6b;--line:#e6e6e6;--soft:#f5f5f5;--acc:#a8561f;color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+*{box-sizing:border-box}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:#fff;color:var(--ink);font-family:Prompt,"Noto Sans Thai",system-ui,sans-serif;line-height:1.5}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);background:#000;z-index:20}
+button{font:inherit;cursor:pointer;color:inherit}
+button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+header{position:sticky;top:env(safe-area-inset-top,0px);z-index:10;background:#000;color:#fff;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 18px}
+.brand{font-weight:600;font-size:18px}
+.brand small{display:block;font-weight:400;font-size:12px;color:#aaa}
+.tabs{display:flex;gap:4px;background:#222;border-radius:999px;padding:4px}
+.tabs button{border:0;background:none;color:#ccc;padding:6px 16px;border-radius:999px}
+.tabs button.on{background:#fff;color:#000;font-weight:500}
+main{max-width:1180px;margin:0 auto;padding:18px}
+[hidden]{display:none!important}
+.pos{display:grid;grid-template-columns:1fr 330px;gap:22px;align-items:start}
+@media(max-width:820px){.pos{grid-template-columns:1fr}}
+.chips{display:flex;gap:8px;overflow-x:auto;padding-bottom:10px}
+.chip{border:1px solid var(--line);background:#fff;border-radius:999px;padding:6px 16px;white-space:nowrap}
+.chip.on{background:#000;color:#fff;border-color:#000}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px;margin-top:6px}
+.item{border:1px solid var(--line);background:#fff;border-radius:10px;padding:14px;text-align:left;display:flex;flex-direction:column;gap:2px}
+.item:hover{border-color:#000}
+.item:active{background:var(--soft)}
+.item svg{width:100%;height:92px;background:var(--soft);border-radius:8px;margin-bottom:8px}
+.item b{font-weight:500}
+.item i{font-style:normal;color:var(--acc);font-weight:600}
+.cart{border:1px solid var(--line);border-radius:10px;padding:16px;position:sticky;top:calc(env(safe-area-inset-top,0px) + 70px)}
+.cart h2,.card h2{font-size:16px;margin:0 0 10px;font-weight:600}
+.ln{display:grid;grid-template-columns:1fr auto 64px;gap:8px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}
+.ln small{display:block;color:var(--mut);font-size:12px}
+.ln b{text-align:right;font-weight:500}
+.qty{display:flex;align-items:center;gap:8px}
+.qty button{width:26px;height:26px;border-radius:50%;border:1px solid var(--line);background:#fff;line-height:1}
+.mut{color:var(--mut);font-size:14px}
+.sum{display:flex;justify-content:space-between;font-size:20px;font-weight:600;margin:14px 0}
+.pay{width:100%;border:0;border-radius:8px;background:#000;color:#fff;padding:12px;font-weight:500}
+.pay:disabled{background:#bbb;cursor:not-allowed}
+.ok{color:#1d7a3a;font-size:14px;margin:10px 0 0;min-height:21px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px;margin-bottom:16px}
+.kpi{border:1px solid var(--line);border-radius:10px;padding:14px 16px}
+.kpi p{margin:0;color:var(--mut);font-size:13px}
+.kpi b{font-size:26px;font-weight:600}
+.charts{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+@media(max-width:820px){.charts{grid-template-columns:1fr}}
+.card{border:1px solid var(--line);border-radius:10px;padding:16px}
+.card.w{grid-column:1/-1}
+.cv{position:relative;height:260px}
+.note{color:var(--mut);font-size:13px;margin-top:16px}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{padding:9px 10px;text-align:right;border-bottom:1px solid var(--line);white-space:nowrap}
+th:first-child,td:first-child{text-align:left}
+th{color:var(--mut);font-weight:500}
+.tw{overflow-x:auto}
+.up{color:#1d7a3a}.dn{color:#b3261e}
+#mod{position:fixed;inset:0;background:rgba(0,0,0,.55);display:grid;place-items:center;z-index:30;padding:18px}
+.box{background:#fff;border-radius:12px;padding:20px;width:100%;max-width:400px}
+.box h2{margin:0;font-size:18px}
+.sw{display:flex;gap:8px;margin:12px 0 18px}
+.sw .chip{flex:1;padding:8px 4px;text-align:center}
+.chip small{display:block;font-size:11px;opacity:.7}
+.x{width:100%;border:0;background:none;color:var(--mut);padding:10px}
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">☕ ชื่อร้านของคุณ<small>POS · จังหวัดชัยภูมิ</small></div>
+  <div class="tabs">
+    <button id="tPos" class="on">หน้าขาย</button>
+    <button id="tAdm">แอดมิน</button>
+  </div>
+</header>
+
+<main>
+  <p class="mut" id="ld">กำลังเตรียมฐานข้อมูล SQLite…</p>
+  <section id="vPos" class="pos" hidden>
+    <div>
+      <div class="chips" id="chips"></div>
+      <div class="grid" id="grid"></div>
+    </div>
+    <aside class="cart">
+      <h2>ออเดอร์ปัจจุบัน</h2>
+      <div id="lines"></div>
+      <div class="sum"><span>รวมทั้งหมด</span><span id="total">฿0</span></div>
+      <button class="pay" id="pay" disabled>ชำระเงิน</button>
+      <p class="ok" id="ok"></p>
+    </aside>
+  </section>
+
+  <section id="vAdm" hidden>
+    <div class="kpis">
+      <div class="kpi"><p>ยอดขายวันนี้</p><b id="k1"></b></div>
+      <div class="kpi"><p>จำนวนบิลวันนี้</p><b id="k2"></b></div>
+      <div class="kpi"><p>เฉลี่ยต่อบิล</p><b id="k3"></b></div>
+      <div class="kpi"><p>ยอดขาย 7 วัน</p><b id="k4"></b></div>
+    </div>
+    <div class="charts">
+      <div class="card w"><h2>สรุปรายไตรมาส</h2><div class="chips" id="yc"></div><div class="tw"><table><thead><tr><th>ไตรมาส</th><th>ยอดขาย</th><th>จำนวนบิล</th><th>เฉลี่ย/บิล</th><th>เทียบไตรมาสก่อน</th><th>เทียบปีก่อน</th></tr></thead><tbody id="qb"></tbody></table></div><p class="note">ไตรมาสที่ยังไม่จบนับถึงวันนี้ จึงยังไม่นำไปเทียบ</p></div>
+      <div class="card w"><h2>เทียบยอดขายรายไตรมาสข้ามปี (บาท)</h2><div class="cv"><canvas id="c4"></canvas></div></div>
+      <div class="card w"><h2>ยอดขายรายวัน (บาท)</h2><div class="cv"><canvas id="c1"></canvas></div></div>
+      <div class="card"><h2>สัดส่วนยอดขายตามหมวด (30 วันล่าสุด)</h2><div class="cv"><canvas id="c2"></canvas></div></div>
+      <div class="card"><h2>เมนูขายดี 5 อันดับ (30 วันล่าสุด)</h2><div class="cv"><canvas id="c3"></canvas></div></div>
+      <div class="card"><h2>ยอดขายตามช่วงเวลา (บาท, 30 วันล่าสุด)</h2><div class="cv"><canvas id="c5"></canvas></div></div>
+      <div class="card"><h2>ระดับความหวานที่ลูกค้าสั่ง (แก้ว, 30 วันล่าสุด)</h2><div class="cv"><canvas id="c6"></canvas></div></div>
+    </div>
+    <p class="note">ข้อมูลทั้งหมดเก็บในฐานข้อมูล SQLite ที่ทำงานในเบราว์เซอร์เครื่องนี้ และบันทึกอัตโนมัติทุกครั้งที่ชำระเงิน ข้อมูลเริ่มต้นเป็นตัวอย่างที่สร้างขึ้นเอง</p><button class="chip" id="rs">รีเซ็ตข้อมูลตัวอย่าง</button>
+  </section>
+</main>
+<div id="mod" hidden role="dialog" aria-modal="true"><div class="box"><h2 id="mN"></h2><div class="mut" id="mP"></div><p class="mut" style="margin:14px 0 0">เลือกระดับความหวาน</p><div class="sw" id="sw"></div><button class="pay" id="add">เพิ่มลงออเดอร์</button><button class="x" id="cx">ยกเลิก</button></div></div>
+
+<script>
+const SEED=[
+["กาแฟร้อน","hot,#4a2a18","เอสเพรสโซ่",55],["กาแฟร้อน","hot,#3b2314","อเมริกาโน่ร้อน",55],["กาแฟร้อน","hot,#b98a5e","ลาเต้ร้อน",65],["กาแฟร้อน","hot,#c9a37a","คาปูชิโน่ร้อน",65],["กาแฟร้อน","hot,#5a3a2a","มอคค่าร้อน",70],["กาแฟร้อน","hot,#4a2a18,#e8d9c5","ดริปกาแฟ",80],
+["กาแฟเย็น","ice,#3b2314","อเมริกาโน่เย็น",60],["กาแฟเย็น","ice,#e9d8c0,#6b3e26","ลาเต้เย็น",70],["กาแฟเย็น","ice,#d8b48c,#8a5a3a","คาปูชิโน่เย็น",70],["กาแฟเย็น","ice,#7b4a30,#e9d8c0","มอคค่าเย็น",75],["กาแฟเย็น","ice,#f39c3c,#3b2314","ส้มเอสเพรสโซ่",85],["กาแฟเย็น","ice,#2b1a10","โคลด์บรู",85],
+["ชา/นม","ice,#e8832e,#fff2dc","ชาไทยเย็น",60],["ชา/นม","ice,#9cc36a,#f3f0d8","ชาเขียวนมเย็น",60],["ชา/นม","ice,#e9f0d0,#7fae4b","มัทฉะลาเต้",75],["ชา/นม","ice,#6b3a22,#e7cfa8","โกโก้เย็น",65],["ชา/นม","ice,#fff6e8","นมสดเย็น",55],["ชา/นม","ice,#f2d54a,#f7ec9d","ชามะนาว",55],["ชา/นม","ice,#f7a38a,#ffd2b8","ชาพีช",65],
+["ปั่น","blend,#f27d94,#c0392b","ปั่นสตรอว์เบอร์รี",80],["ปั่น","blend,#8f8579,#2b2b2b","ปั่นโอรีโอ",85],["ปั่น","blend,#f6b93b,#f39c12","ปั่นมะม่วง",80],["ปั่น","blend,#a5784f,#4a2a18","กาแฟปั่น",80],["ปั่น","blend,#9cc36a,#4f7a2a","ชาเขียวปั่น",85],["ปั่น","blend,#6b3a22,#3a2012","ช็อกโกแลตปั่น",85],
+["เบเกอรี่","cro,#e0a043,#9a5b1c","ครัวซองต์",65],["เบเกอรี่","cake,#6b3e26,#4a2a18","เค้กช็อกโกแลต",95],["เบเกอรี่","cake,#4a2a18,#6b3e26","บราวนี่",70],["เบเกอรี่","cake,#f5dfa6,#f0c96b","ชีสเค้ก",99],["เบเกอรี่","cake,#b83243,#8f2230","เรดเวลเวท",99],["เบเกอรี่","cake,#c9a37a,#8a5a3a","ทิรามิสุ",110],["เบเกอรี่","cookie,#d9a45f,#4a2a18","คุกกี้ช็อกชิป",45],["เบเกอรี่","cookie,#c98a4a,#8a5a2a","คุกกี้โอ๊ต",45],
+["ของว่าง","toast,#f6dca2","โทสต์เนยนม",55],["ของว่าง","toast,#5a3a22","โทสต์ช็อกโกแลต",60],["ของว่าง","toast,#9cc36a","โทสต์สังขยา",60]
+];
+function art(s){
+  const [t,a,b]=s.split(","),G='<path d="M32 14h36l-4 56H36z"';
+  const B={
+  hot:`<path d="M28 34h42v22a16 16 0 0 1-16 16H44a16 16 0 0 1-16-16z" fill="${b||"#fff"}"/><path d="M70 40h5a8 8 0 0 1 0 16h-5" fill="none"/><ellipse cx="49" cy="34" rx="21" ry="5" fill="${a}"/><path d="M41 25c-3-5 3-6 0-11M53 25c-3-5 3-6 0-11" fill="none" stroke="#999"/>`,
+  ice:`<g clip-path="url(#g)" stroke="none"><rect x="30" y="20" width="40" height="22" fill="${b||a}"/><rect x="30" y="42" width="40" height="30" fill="${a}"/><rect x="38" y="26" width="10" height="10" rx="2" fill="#fff" opacity=".6"/><rect x="52" y="34" width="10" height="10" rx="2" fill="#fff" opacity=".6"/></g>${G} fill="none"/><path d="M58 4l5 34"/>`,
+  blend:`<g clip-path="url(#g)" stroke="none"><rect x="30" y="26" width="40" height="46" fill="${a}"/><rect x="36" y="34" width="6" height="30" rx="3" fill="#fff" opacity=".35"/></g>${G} fill="none"/><path d="M52 2l6 24"/><path d="M34 26c-5-12 7-18 16-14 9-6 21 2 16 14z" fill="#fff"/><path d="M40 20c7 3 13-3 20 0" fill="none" stroke="${b||"#5a3a22"}" stroke-width="3"/>`,
+  cake:`<path d="M18 38l14-10h46L64 38z" fill="${b}"/><path d="M18 38h46v26H18z" fill="${a}"/><path d="M64 38l14-10v26L64 64z" fill="${a}"/><path d="M20 49h42M66 46l10-8" stroke="#fff" stroke-width="5" fill="none"/><circle cx="46" cy="24" r="5" fill="#c0392b"/>`,
+  cro:`<path d="M12 58c2-26 18-40 38-40s36 14 38 40c-8-6-12-6-18-12-4 6-14 6-20 0-6 6-12 6-20 0-6 6-10 6-18 12z" fill="${a}"/><path d="M32 28l5 16M50 22v22M68 28l-5 16" fill="none" stroke="${b}"/>`,
+  cookie:`<circle cx="50" cy="42" r="28" fill="${a}"/><g fill="${b}" stroke="none"><circle cx="40" cy="32" r="4"/><circle cx="60" cy="38" r="4"/><circle cx="46" cy="52" r="4"/><circle cx="64" cy="56" r="3"/><circle cx="34" cy="48" r="3"/></g>`,
+  toast:`<path d="M26 66V38c-9-2-11-20 4-22 6-1 8 4 12 4h16c4 0 6-5 12-4 15 2 13 20 4 22v28z" fill="#c98a3d"/><rect x="31" y="31" width="38" height="29" rx="4" fill="${a}" stroke="none"/><rect x="42" y="38" width="16" height="10" rx="2" fill="#ffe27a" stroke="none"/>`
+  };
+  return `<svg viewBox="0 0 100 80" aria-hidden="true"><defs><clipPath id="g"><path d="M32 14h36l-4 56H36z"/></clipPath></defs><g stroke="#111" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round">${B[t]}</g></svg>`;
+}
+const $=s=>document.querySelector(s),fmt=n=>"฿"+Math.round(n).toLocaleString("th-TH");
+const pad=n=>String(n).padStart(2,"0"),iso=d=>d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate());
+const now=new Date(),Y=now.getFullYear(),T=iso(now),yrs=[Y-2,Y-1,Y];
+const SE=[1.05,.95,1,1.1,.9,.85,1,1.05,1,.95,1.1,1.25],hrs=Array.from({length:13},(_,i)=>i+7),isD=t=>/^(hot|ice|blend)/.test(t);
+let SQL,db,M=[],cats=[],P={},D={},ID={},QR={},cat="ทั้งหมด",cart={},charts=[],yr=Y,pn=null,sv=50,rs=false;
+const all=(s,p)=>{const r=db.exec(s,p)[0];return r?r.values:[]};
+const b64=u=>{let s="";for(let i=0;i<u.length;i+=8192)s+=String.fromCharCode.apply(null,u.subarray(i,i+8192));return btoa(s)};
+const save=()=>{try{localStorage.setItem("cafe.db",b64(db.export()))}catch(e){}};
+
+function seed(){
+  db.run("CREATE TABLE items(id INTEGER PRIMARY KEY,cat TEXT,art TEXT,name TEXT,price INT);CREATE TABLE orders(id INTEGER PRIMARY KEY,ts TEXT,total INT);CREATE TABLE lines(order_id INT,item_id INT,qty INT,sweet INT);CREATE TABLE daily(day TEXT PRIMARY KEY,revenue INT,bills INT);CREATE INDEX ix_ts ON orders(ts);");
+  db.run("BEGIN");
+  SEED.forEach((m,i)=>db.run("INSERT INTO items VALUES(?,?,?,?,?)",[i+1,m[0],m[1],m[2],m[3]]));
+  let r=7;const rnd=()=>(r=(r*1103515245+12345)%2147483648)/2147483648;
+  const sd=db.prepare("INSERT INTO daily VALUES(?,?,?)");
+  for(let d=new Date(Y-2,0,1);iso(d)<T;d.setDate(d.getDate()+1)){
+    const y=d.getFullYear(),m=d.getMonth(),dm=new Date(y,m+1,0).getDate(),k=y-Y+2;
+    const rev=Math.round((190000+k*32000)*SE[m]/dm*(d.getDay()%6==0?1.25:.92)*(.88+rnd()*.24));
+    sd.run([iso(d),rev,Math.round(rev/(118+k*7))]);
+  }
+  sd.free();db.run("INSERT INTO daily VALUES(?,5480,52)",[T]);
+  const so=db.prepare("INSERT INTO orders(ts,total) VALUES(?,?)"),sl=db.prepare("INSERT INTO lines VALUES(?,?,?,?)");
+  let oid=0;
+  for(let k=29;k>=0;k--){
+    const d=new Date(now);d.setDate(d.getDate()-k);
+    for(let j=0;j<22;j++){
+      const h=hrs[Math.min(12,Math.floor((rnd()+rnd()+rnd())/3*13))],ls=[];let tot=0;
+      for(let n=1+Math.floor(rnd()*3);n--;){
+        const i=Math.floor(rnd()*rnd()*SEED.length),m=SEED[i],c=1+Math.floor(rnd()*2);
+        ls.push([i+1,c,isD(m[1])?[0,25,50,50,50,75,100,25][Math.floor(rnd()*8)]:null]);tot+=m[3]*c;
+      }
+      so.run([iso(d)+" "+pad(h)+":"+pad(Math.floor(rnd()*60)),tot]);oid++;
+      ls.forEach(l=>sl.run([oid,...l]));
+    }
+  }
+  so.free();sl.free();db.run("COMMIT");
+}
+
+function boot(){
+  M=all("SELECT cat,art,name,price,id FROM items ORDER BY id");
+  M.forEach(m=>{P[m[2]]=m[3];ID[m[2]]=m[4];D[m[2]]=isD(m[1])});
+  cats=["ทั้งหมด",...new Set(M.map(m=>m[0]))];
+  $("#ld").hidden=true;drawMenu();drawCart();show(false);
+}
+function drawMenu(){
+  $("#chips").innerHTML=cats.map(c=>`<button class="chip${c==cat?" on":""}" data-c="${c}">${c}</button>`).join("");
+  $("#grid").innerHTML=M.filter(m=>cat=="ทั้งหมด"||m[0]==cat).map(m=>`<button class="item" data-n="${m[2]}">${art(m[1])}<b>${m[2]}</b><i>${fmt(m[3])}</i></button>`).join("");
+}
+function drawCart(){
+  const rows=Object.entries(cart);let t=0;
+  $("#lines").innerHTML=rows.length?rows.map(([key,k])=>{const [n,s]=key.split("|");t+=P[n]*k;return `<div class="ln"><span>${n}<small>${fmt(P[n])}${s?" ความหวาน "+s+"%":""}</small></span><span class="qty"><button data-d="-1" data-n="${key}">−</button>${k}<button data-d="1" data-n="${key}">+</button></span><b>${fmt(P[n]*k)}</b></div>`}).join(""):'<p class="mut">ยังไม่มีรายการ แตะเมนูทางซ้ายเพื่อเพิ่ม</p>';
+  $("#total").textContent=fmt(t);$("#pay").disabled=!rows.length;
+}
+function drawAdmin(){
+  const td=all("SELECT revenue,bills FROM daily WHERE day=?",[T])[0]||[0,0];
+  const d0=new Date(now);d0.setDate(d0.getDate()-6);
+  const wk=Object.fromEntries(all("SELECT day,revenue FROM daily WHERE day>=? AND day<=?",[iso(d0),T]));
+  const days=[...Array(7)].map((_,i)=>{const d=new Date(d0);d.setDate(d.getDate()+i);return d});
+  const dv=days.map(d=>wk[iso(d)]||0),lb=days.map((d,i)=>i==6?"วันนี้":d.toLocaleDateString("th-TH",{weekday:"short"}));
+  $("#k1").textContent=fmt(td[0]);$("#k2").textContent=td[1];$("#k3").textContent=td[1]?fmt(td[0]/td[1]):"–";$("#k4").textContent=fmt(dv.reduce((a,b)=>a+b,0));
+  const J="FROM lines l JOIN items i ON i.id=l.item_id ";
+  const cs=all("SELECT i.cat,SUM(l.qty*i.price) "+J+"GROUP BY i.cat ORDER BY 2 DESC");
+  const top=all("SELECT i.name,SUM(l.qty) "+J+"GROUP BY i.id ORDER BY 2 DESC LIMIT 5");
+  const hm=Object.fromEntries(all("SELECT CAST(substr(ts,12,2) AS INT),SUM(total) FROM orders GROUP BY 1"));
+  const sm=Object.fromEntries(all("SELECT sweet,SUM(qty) FROM lines WHERE sweet IS NOT NULL GROUP BY sweet"));
+  QR={};all("SELECT CAST(strftime('%Y',day) AS INT),(CAST(strftime('%m',day) AS INT)+2)/3,SUM(revenue),SUM(bills) FROM daily GROUP BY 1,2").forEach(([y,q,r,b])=>(QR[y]=QR[y]||[])[q-1]={r,b});
+  charts.forEach(c=>c.destroy());
+  Chart.defaults.font.family="Prompt,'Noto Sans Thai',sans-serif";
+  const o={responsive:true,maintainAspectRatio:false},nl={plugins:{legend:{display:false}}},sw=[0,25,50,75,100];
+  charts=[
+    new Chart($("#c1"),{type:"line",data:{labels:lb,datasets:[{data:dv,borderColor:"#111",backgroundColor:"rgba(0,0,0,.06)",fill:true,tension:.35,pointBackgroundColor:"#a8561f"}]},options:{...o,...nl}}),
+    new Chart($("#c2"),{type:"doughnut",data:{labels:cs.map(c=>c[0]),datasets:[{data:cs.map(c=>c[1]),backgroundColor:["#111","#a8561f","#8a8a8a","#d9d9d9","#d9a37a","#555"],borderWidth:2}]},options:{...o,plugins:{legend:{position:"bottom"}}}}),
+    new Chart($("#c3"),{type:"bar",data:{labels:top.map(t=>t[0]),datasets:[{data:top.map(t=>t[1]),backgroundColor:"#a8561f",borderRadius:4}]},options:{...o,indexAxis:"y",...nl}}),
+    new Chart($("#c4"),{type:"bar",data:{labels:[1,2,3,4].map(n=>"ไตรมาส "+n),datasets:yrs.map((y,i)=>({label:"ปี "+(y+543),data:[0,1,2,3].map(k=>(QR[y]||[])[k]?.r||0),backgroundColor:["#d9d9d9","#111","#a8561f"][i],borderRadius:4}))},options:{...o,plugins:{legend:{position:"bottom"}}}}),
+    new Chart($("#c5"),{type:"bar",data:{labels:hrs.map(h=>h+":00"),datasets:[{data:hrs.map(h=>hm[h]||0),backgroundColor:"#111",borderRadius:4}]},options:{...o,...nl}}),
+    new Chart($("#c6"),{type:"bar",data:{labels:sw.map(v=>v+"%"),datasets:[{data:sw.map(v=>sm[v]||0),backgroundColor:"#a8561f",borderRadius:4}]},options:{...o,...nl}})
+  ];
+}
+function drawQ(){
+  const R=y=>[0,1,2,3].map(k=>(QR[y]||[])[k]||{r:0,b:0}),Q=R(yr),B=R(yr-1),cq=Math.floor(now.getMonth()/3);
+  const sum=(a,f)=>a.reduce((x,o)=>x+o[f],0),pt=i=>yr==Y&&i==cq;
+  const g=(a,b)=>b?`<span class="${a>=b?"up":"dn"}">${a>=b?"▲":"▼"} ${Math.abs((a/b-1)*100).toFixed(1)}%</span>`:"–";
+  const row=(l,o,pv,yo,p)=>`<tr><td>${l}</td><td>${fmt(o.r)}</td><td>${o.b.toLocaleString("th-TH")}</td><td>${o.b?fmt(o.r/o.b):"–"}</td><td>${p?"–":g(o.r,pv)}</td><td>${p?"–":g(o.r,yo)}</td></tr>`;
+  $("#yc").innerHTML=yrs.map(y=>`<button class="chip${y==yr?" on":""}" data-y="${y}">ปี ${y+543}</button>`).join("");
+  $("#qb").innerHTML=Q.map((o,i)=>o.r?row("ไตรมาส "+(i+1)+(pt(i)?" (ยังไม่จบ)":""),o,i?Q[i-1].r:B[3].r,B[i].r,pt(i)):"").join("")+row("<b>รวมทั้งปี"+(yr==Y?" (ถึงวันนี้)":"")+"</b>",{r:sum(Q,"r"),b:sum(Q,"b")},0,sum(B,"r"),yr==Y);
+}
+function show(a){
+  $("#vPos").hidden=a;$("#vAdm").hidden=!a;
+  $("#tPos").classList.toggle("on",!a);$("#tAdm").classList.toggle("on",a);
+  if(a){drawAdmin();drawQ()}
+}
+const L={0:"ไม่หวาน",25:"น้อย",50:"ปกติ",75:"หวาน",100:"มาก"};
+const add=k=>{cart[k]=(cart[k]||0)+1;$("#ok").textContent="";drawCart()};
+const drawSw=()=>{$("#sw").innerHTML=[0,25,50,75,100].map(v=>`<button class="chip${v==sv?" on":""}" data-v="${v}">${v}%<small>${L[v]}</small></button>`).join("")};
+$("#tPos").onclick=()=>show(false);$("#tAdm").onclick=()=>show(true);
+$("#chips").onclick=e=>{const b=e.target.closest("[data-c]");if(b){cat=b.dataset.c;drawMenu()}};
+$("#grid").onclick=e=>{const b=e.target.closest("[data-n]");if(!b)return;const n=b.dataset.n;if(D[n]){pn=n;sv=50;$("#mN").textContent=n;$("#mP").textContent=fmt(P[n]);drawSw();$("#mod").hidden=false}else add(n+"|")};
+$("#sw").onclick=e=>{const b=e.target.closest("[data-v]");if(b){sv=+b.dataset.v;drawSw()}};
+$("#add").onclick=()=>{add(pn+"|"+sv);$("#mod").hidden=true};
+$("#cx").onclick=()=>{$("#mod").hidden=true};
+$("#lines").onclick=e=>{const b=e.target.closest("[data-d]");if(!b)return;const n=b.dataset.n;cart[n]+=+b.dataset.d;if(cart[n]<1)delete cart[n];drawCart()};
+$("#yc").onclick=e=>{const b=e.target.closest("[data-y]");if(b){yr=+b.dataset.y;drawQ()}};
+$("#pay").onclick=()=>{
+  let t=0;const ls=Object.entries(cart).map(([k,c])=>{const[n,s]=k.split("|");t+=P[n]*c;return[ID[n],c,s===""?null:+s]});
+  const d=new Date();
+  db.run("BEGIN");
+  db.run("INSERT INTO orders(ts,total) VALUES(?,?)",[iso(d)+" "+pad(d.getHours())+":"+pad(d.getMinutes()),t]);
+  const oid=all("SELECT last_insert_rowid()")[0][0];
+  ls.forEach(l=>db.run("INSERT INTO lines VALUES(?,?,?,?)",[oid,...l]));
+  db.run("INSERT INTO daily VALUES(?,?,1) ON CONFLICT(day) DO UPDATE SET revenue=revenue+excluded.revenue,bills=bills+1",[iso(d),t]);
+  db.run("COMMIT");save();cart={};drawCart();
+  $("#ok").textContent="บันทึกลง SQLite แล้ว บิล #"+oid+" ยอด "+fmt(t);
+};
+$("#rs").onclick=()=>{
+  if(!rs){rs=true;$("#rs").textContent="กดอีกครั้งเพื่อยืนยันการรีเซ็ต";return}
+  rs=false;$("#rs").textContent="รีเซ็ตข้อมูลตัวอย่าง";
+  try{localStorage.removeItem("cafe.db")}catch(e){}
+  db=new SQL.Database();seed();save();cart={};boot();show(true);
+};
+initSqlJs().then(S=>{
+  SQL=S;let d=null;
+  try{const s=localStorage.getItem("cafe.db");if(s)d=Uint8Array.from(atob(s),c=>c.charCodeAt(0))}catch(e){}
+  try{db=d?new SQL.Database(d):null;if(db)all("SELECT 1 FROM daily LIMIT 1")}catch(e){db=null}
+  if(!db){db=new SQL.Database();seed();save()}
+  boot();
+}).catch(()=>{$("#ld").textContent="โหลดฐานข้อมูลไม่สำเร็จ ลองรีเฟรชหน้าอีกครั้ง"});
+</script>
+</body>
+</html>
